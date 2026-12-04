@@ -11,6 +11,7 @@ on:
 
 env:
   MODULE_NAME: Alt3.Docusaurus.Powershell
+  MODULEFAST_VERSION: '[1.0.0,2.0.0)' # any 1.x; binary module, requires PowerShell 7.6+
 
 jobs:
   # compile the module
@@ -28,15 +29,15 @@ jobs:
         fetch-depth: 0
 
     - name: Install GitVersion
-      uses: gittools/actions/gitversion/setup@v4.7.0
+      uses: gittools/actions/gitversion/setup@v4.7.2
       with:
         versionSpec: '6.x'
 
     - name: Execute GitVersion
       id: gitversion
-      uses: gittools/actions/gitversion/execute@v4.7.0
+      uses: gittools/actions/gitversion/execute@v4.7.2
       with:
-        useConfigFile: true
+        configFilePath: GitVersion.yml
 
     # replicates the GitVersion 5 LegacySemVerPadded format (e.g. 2.0.0-rc0001)
     # because PSGallery prerelease strings must be alphanumeric-only
@@ -52,9 +53,11 @@ jobs:
         "version=$version" >> $env:GITHUB_OUTPUT
 
     - name: Install required PowerShell modules
-      uses: JustinGrote/ModuleFast-action@main
-      with:
-        path: ${{github.workspace}}/Dev/RequiredModules.psd1
+      shell: pwsh
+      run: |
+        Install-PSResource ModuleFast -Version $env:MODULEFAST_VERSION -Repository PSGallery -TrustRepository
+        $destination = ($env:PSModulePath -split [IO.Path]::PathSeparator)[0]
+        Install-ModuleFast -Path '${{github.workspace}}/Dev/RequiredModules.psd1' -Destination $destination -Verbose
 
     - name: Build module
       id: build
@@ -146,9 +149,11 @@ jobs:
       run: ls -R
 
     - name: Install required PowerShell modules
-      uses: JustinGrote/ModuleFast-action@main
-      with:
-        path: ${{github.workspace}}/RequiredModules/RequiredModules.psd1 # downloaded artifact path
+      shell: pwsh
+      run: |
+        Install-PSResource ModuleFast -Version $env:MODULEFAST_VERSION -Repository PSGallery -TrustRepository
+        $destination = ($env:PSModulePath -split [IO.Path]::PathSeparator)[0]
+        Install-ModuleFast -Path '${{github.workspace}}/RequiredModules/RequiredModules.psd1' -Destination $destination -Verbose
 
     - uses: PoshCode/Actions/pester@main
       with:
@@ -190,15 +195,15 @@ jobs:
         fetch-depth: 0
 
     - name: Install GitVersion
-      uses: gittools/actions/gitversion/setup@v4.7.0
+      uses: gittools/actions/gitversion/setup@v4.7.2
       with:
         versionSpec: '6.x'
 
     - name: Execute GitVersion
       id: gitversion
-      uses: gittools/actions/gitversion/execute@v4.7.0
+      uses: gittools/actions/gitversion/execute@v4.7.2
       with:
-        useConfigFile: true
+        configFilePath: GitVersion.yml
 
     # replicates the GitVersion 5 LegacySemVerPadded format (e.g. 2.0.0-rc0001)
     # because PSGallery prerelease strings must be alphanumeric-only
@@ -219,9 +224,11 @@ jobs:
     # Publish-Module validates the manifest which requires the modules
     # listed in RequiredModules to be present on this runner
     - name: Install required PowerShell modules
-      uses: JustinGrote/ModuleFast-action@main
-      with:
-        path: ${{github.workspace}}/Dev/RequiredModules.psd1
+      shell: pwsh
+      run: |
+        Install-PSResource ModuleFast -Version $env:MODULEFAST_VERSION -Repository PSGallery -TrustRepository
+        $destination = ($env:PSModulePath -split [IO.Path]::PathSeparator)[0]
+        Install-ModuleFast -Path '${{github.workspace}}/Dev/RequiredModules.psd1' -Destination $destination -Verbose
 
     - name: Publish to PSGallery
       uses: ./.github/actions/psgallery-publisher
