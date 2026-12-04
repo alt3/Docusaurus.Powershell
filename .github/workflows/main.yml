@@ -11,7 +11,7 @@ on:
 
 env:
   MODULE_NAME: Alt3.Docusaurus.Powershell
-  MODULEFAST_VERSION: 1.0.0 # binary module, requires PowerShell 7.6+
+  MODULEFAST_VERSION: '[1.0.0,2.0.0)' # any 1.x; binary module, requires PowerShell 7.6+
 
 jobs:
   # compile the module
